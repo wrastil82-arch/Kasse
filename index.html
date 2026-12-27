@@ -37,8 +37,8 @@ function invent(code){const h=hash(code);const [e,n]=playThings[h%playThings.len
 function scan(code){let hit=findCode(code),fresh=false;
  if(!hit&&play){const k='spiel_'+Date.now();products[k]=invent(code);save();hit=[k,0];fresh=true}
  if(!hit){toast('❓ Unbekannter Barcode '+code+' – unter „Preise & Produkte ändern“ zuordnen oder Spielmodus einschalten');return}
- const [k,i]=hit,p=products[k];chosen[k]=p.group==='drink'?['Klein','Groß'][i]:true;completed=false;
- toast((fresh?'✨ Neu erfunden: ':'📷 ')+p.label+(p.group==='drink'?' '+chosen[k]:'')+' · '+money(priceOf(k)));draw()}
+ const [k,i]=hit,p=products[k];const n=addOne(k,i);
+ toast((fresh?'✨ Neu erfunden: ':'📷 ')+p.label+(p.group==='drink'?' '+sizeName(i):'')+' · '+money(p.price[i]||0)+(n>1?' · jetzt '+n+'×':''));draw()}
 let scanBuf='',scanLast=0;
 document.addEventListener('keydown',e=>{const t=e.target;if(t instanceof HTMLInputElement||t instanceof HTMLTextAreaElement||e.ctrlKey||e.altKey||e.metaKey)return;
  const now=Date.now();if(now-scanLast>200)scanBuf='';scanLast=now;
@@ -48,7 +48,13 @@ let chosen={};let page='home';let completed=false;let focusKey=null;
 const view=document.getElementById('view');
 function has(k){return Object.prototype.hasOwnProperty.call(chosen,k)}
 function isParentSelected(type){return Object.keys(chosen).some(k=>products[k]?.group===type)}
-function priceOf(k){const idx=products[k].group==='drink'?(chosen[k]==='Groß'?1:0):0;return products[k].price[idx]||0}
+function sizeName(i){return ['Klein','Groß'][i]}
+function counts(k){return chosen[k]||(chosen[k]=products[k].price.map(()=>0))}
+function addOne(k,i){completed=false;return ++counts(k)[i]}
+function toggle(k,i){const c=counts(k);c[i]=c[i]?0:1;if(!c.some(Boolean))delete chosen[k];completed=false;draw()}
+function priceOf(k){return (chosen[k]||[]).reduce((s,n,i)=>s+n*(products[k].price[i]||0),0)}
+function picked(k,i){const n=chosen[k]?.[i]||0;return n?' · ✓ '+(n>1?n+'× ':'')+'Ausgewählt':''}
+function sizesText(k){return (chosen[k]||[]).map((n,i)=>n?(n>1?n+'× ':'')+sizeName(i):'').filter(Boolean).join(', ')}
 function btn(label,subtitle,selected,fn){const el=document.createElement('button');el.type='button';el.className='tile'+(selected?' selected':'');const b=document.createElement('b');b.textContent=label;const s=document.createElement('small');s.textContent=subtitle;el.append(b,s);el.addEventListener('click',fn);return el}
 function grid(){const g=document.createElement('div');g.className='grid';view.append(g);return g}
 function heading(text){const h=document.createElement('h1');h.textContent=text;view.append(h)}
@@ -75,16 +81,16 @@ function productRow(k,p){
  if(k===focusKey){focusKey=null;setTimeout(()=>{name.focus();name.select()})}
  return row}
 function draw(){view.replaceChildren();if(page==='home'){
- heading('🛒 Meine Kasse');subheading('🥤 Getränke');let g=grid();for(const [k,p] of Object.entries(products)){if(p.group!=='drink')continue;let price=has(k)?money(priceOf(k)):'Klein '+money(p.price[0])+' · Groß '+money(p.price[1]);g.append(nav('drink:'+k,p.label,has(k)?'✓ Ausgewählt: '+chosen[k]+' · '+price:price,has(k)))}
+ heading('🛒 Meine Kasse');subheading('🥤 Getränke');let g=grid();for(const [k,p] of Object.entries(products)){if(p.group!=='drink')continue;let price=has(k)?money(priceOf(k)):'Klein '+money(p.price[0])+' · Groß '+money(p.price[1]);g.append(nav('drink:'+k,p.label,has(k)?'✓ Ausgewählt: '+sizesText(k)+' · '+price:price,has(k)))}
  subheading('🍬 Essen');g=grid();g.append(nav('sweets','🍬 Süßigkeitenteller',isParentSelected('chips')||isParentSelected('schoko')?'✓ Ausgewählt':'Auswahl öffnen →',isParentSelected('chips')||isParentSelected('schoko')));g.append(nav('knabber','🥨 Knabberzeug',isParentSelected('knabber')?'✓ Ausgewählt':'Auswahl öffnen →',isParentSelected('knabber')));
- const sp=Object.entries(products).filter(([,p])=>p.group==='spiel');if(sp.length){subheading('🎲 Erfundene Produkte');g=grid();for(const [k,p] of sp)g.append(btn(p.label,money(p.price[0])+(has(k)?' · ✓ Ausgewählt':''),has(k),()=>{if(has(k))delete chosen[k];else chosen[k]=true;completed=false;draw()}))}
+ const sp=Object.entries(products).filter(([,p])=>p.group==='spiel');if(sp.length){subheading('🎲 Erfundene Produkte');g=grid();for(const [k,p] of sp)g.append(btn(p.label,money(p.price[0])+picked(k,0),has(k),()=>toggle(k,0)))}
  const b=document.createElement('button');b.className='back';b.style.marginTop='23px';b.textContent='⚙️ Preise & Produkte ändern';b.onclick=()=>{page='prices';draw()};view.append(b);
  const pm=document.createElement('button');pm.className='back';pm.style.marginLeft='10px';pm.textContent='🎲 Spielmodus: '+(play?'an':'aus');pm.onclick=()=>{setPlay(!play);toast(play?'🎲 Spielmodus an: unbekannte Barcodes werden zu erfundenen Produkten':'🎲 Spielmodus aus');draw()};view.append(pm);
  note('📷 Mit dem Barcode-Scanner einfach ein Produkt scannen – es wird sofort ausgewählt.'+(play?' Unbekannte Barcodes werden im Spielmodus zu erfundenen Produkten mit Preisen zwischen 0,10 € und 5,00 €.':''));
  if(completed){const n=document.createElement('div');n.className='status';n.textContent='✅ Bestellung abgeschlossen! Bereit für die nächste Bestellung.';view.append(n)}
- }else if(page.startsWith('drink:')){const k=page.slice(6);if(!products[k]){page='home';return draw()}back('home');heading(products[k].label);note('Wähle Klein oder Groß. Tippe auf eine Größe. Die Auswahl wird grün und der Gesamtpreis unten erhöht sich sofort.');const g=grid();for(const [i,size] of ['Klein','Groß'].entries()){g.append(btn(size, money(products[k].price[i])+(chosen[k]===size?' · ✓ Ausgewählt':''),chosen[k]===size,()=>{if(chosen[k]===size)delete chosen[k];else chosen[k]=size;completed=false;draw()}))}
+ }else if(page.startsWith('drink:')){const k=page.slice(6);if(!products[k]){page='home';return draw()}back('home');heading(products[k].label);note('Wähle Klein oder Groß. Tippe auf eine Größe. Die Auswahl wird grün und der Gesamtpreis unten erhöht sich sofort.');const g=grid();for(const [i,size] of ['Klein','Groß'].entries()){g.append(btn(size, money(products[k].price[i])+picked(k,i),!!chosen[k]?.[i],()=>toggle(k,i)))}
  }else if(page==='sweets'){back('home');heading('🍬 Süßigkeitenteller');const g=grid();g.append(nav('chips','🥔 Chips',isParentSelected('chips')?'✓ Ausgewählt':'Auswahl öffnen →',isParentSelected('chips')));g.append(nav('schoko','🍫 Schokolade',isParentSelected('schoko')?'✓ Ausgewählt':'Auswahl öffnen →',isParentSelected('schoko')));
- }else if(['chips','schoko','knabber'].includes(page)){back(page==='knabber'?'home':'sweets');heading({'chips':'🥔 Chips','schoko':'🍫 Schokolade','knabber':'🥨 Knabberzeug'}[page]);const g=grid();let any=false;for(const [k,p] of Object.entries(products)){if(p.group!==page)continue;any=true;g.append(btn(p.label,money(p.price[0])+(has(k)?' · ✓ Ausgewählt':''),has(k),()=>{if(has(k))delete chosen[k];else chosen[k]=true;completed=false;draw()}))}if(!any)note('Hier gibt es gerade keine Produkte. Unter „Preise & Produkte ändern“ kannst du welche hinzufügen.');
+ }else if(['chips','schoko','knabber'].includes(page)){back(page==='knabber'?'home':'sweets');heading({'chips':'🥔 Chips','schoko':'🍫 Schokolade','knabber':'🥨 Knabberzeug'}[page]);const g=grid();let any=false;for(const [k,p] of Object.entries(products)){if(p.group!==page)continue;any=true;g.append(btn(p.label,money(p.price[0])+picked(k,0),has(k),()=>toggle(k,0)))}if(!any)note('Hier gibt es gerade keine Produkte. Unter „Preise & Produkte ändern“ kannst du welche hinzufügen.');
  }else if(page==='prices'){back('home');heading('💶 Preise & Produkte');note('Namen und Preise direkt ändern. 🗑 löscht ein Produkt, „＋ Produkt hinzufügen“ legt ein neues an. Alles wird auf diesem Gerät gespeichert, wenn der Browser die Speicherung erlaubt. 📷 Barcode zuordnen: ins Feld „Barcode scannen“ tippen und das Produkt scannen.');
   for(const [group,title] of groups){subheading(title);for(const [k,p] of Object.entries(products))if(p.group===group)view.append(productRow(k,p));
    const add=document.createElement('button');add.type='button';add.className='add';add.textContent='＋ Produkt hinzufügen';
@@ -92,7 +98,7 @@ function draw(){view.replaceChildren();if(page==='home'){
   const r=document.createElement('button');r.type='button';r.className='back reset';r.textContent='↺ Alles auf Standard zurücksetzen';
   r.onclick=()=>{if(!confirm('Alle Produkte und Preise auf den Standard zurücksetzen? Eigene Produkte gehen dabei verloren.'))return;products=clone(defaultProducts);chosen={};save();draw()};view.append(r)}
  updateFooter();}
-function updateFooter(){let sum=0,parts=[];for(const k of Object.keys(chosen)){if(!products[k])continue;const p=products[k];const amount=priceOf(k);sum+=amount;parts.push(p.label+(p.group==='drink'?' '+chosen[k]:'')+' '+money(amount))}document.getElementById('total').textContent='🧾 Gesamtpreis: '+money(sum);document.getElementById('cart').textContent=parts.length?parts.join(' · '):'Noch nichts ausgewählt'}
+function updateFooter(){let sum=0,parts=[];for(const k of Object.keys(chosen)){if(!products[k])continue;const p=products[k];chosen[k].forEach((n,i)=>{if(!n)return;const amount=n*(p.price[i]||0);sum+=amount;parts.push((n>1?n+'× ':'')+p.label+(p.group==='drink'?' '+sizeName(i):'')+' '+money(amount))})}document.getElementById('total').textContent='🧾 Gesamtpreis: '+money(sum);document.getElementById('cart').textContent=parts.length?parts.join(' · '):'Noch nichts ausgewählt'}
 function reset(isOrder){chosen={};completed=isOrder;page='home';draw();window.scrollTo(0,0)}
 document.getElementById('clear').onclick=()=>reset(false);document.getElementById('order').onclick=()=>reset(true);
 draw();
