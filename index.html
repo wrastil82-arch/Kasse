@@ -40,7 +40,8 @@ function hash(s){let h=2166136261;for(const c of s){h^=c.codePointAt(0);h=Math.i
 const playPre=['Glitzer','Knusper','Blubber','Zauber','Wackel','Regenbogen','Riesen','Mini','Schoko','Brause','Kicher','Weltraum','Drachen','Einhorn','Turbo','Piraten','Dino','Schnecken','Wolken','Konfetti'];
 const playThings=[['🍌','Banane'],['🥕','Möhre'],['🍪','Keks'],['🧃','Saft'],['🍭','Lolli'],['🧀','Käse'],['🍕','Pizza'],['🥨','Brezel'],['🍦','Eis'],['🍩','Donut'],['🍓','Erdbeere'],['🥒','Gurke'],['🍿','Popcorn'],['🧁','Muffin'],['🍞','Brot'],['🥛','Milch'],['🍏','Apfel'],['🧸','Teddy'],['🎈','Luftballon'],['🧦','Socke'],['🪥','Zahnbürste'],['🥚','Ei'],['🍉','Melone'],['🥞','Pfannkuchen']];
 function invent(code){const h=hash(code);const [e,n]=playThings[h%playThings.length];const pre=playPre[Math.floor(h/playThings.length)%playPre.length];return{label:e+' '+pre+'-'+n,group:'spiel',price:[(hash(code+'€')%50+1)*10],codes:[code]}}
-function scan(code){if(cardWait){closeDlg();payDone({type:'karte',card:code});return}if(!dlg.hidden)return;if(!neu.hidden){gotCode(code);return}let hit=findCode(code),fresh=false;
+function cardDigits(code){const m=String(code).match(/\d{12,19}/);return (m?m[0]:String(code).replace(/\D/g,'')).slice(-4)}
+function scan(code){if(cardWait){closeDlg();payDone({type:'karte',card:cardDigits(code)});return}if(/^[%;ö]/i.test(code))return;if(!dlg.hidden)return;if(!neu.hidden){gotCode(code);return}let hit=findCode(code),fresh=false;
  if(!hit&&play){const k='spiel_'+Date.now();products[k]=invent(code);save();hit=[k,0];fresh=true}
  if(!hit){openNew(code,true);return}
  const [k,i]=hit,p=products[k];const n=addOne(k,i);
@@ -152,7 +153,7 @@ async function tick(){if(!camStream)return;
  if(camStream)camTimer=setTimeout(tick,250)}
 $('photo').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;$('camHint').textContent='🔍 Suche Barcode im Foto …';
  try{const code=await readCode(file);if(code)gotCode(code);else $('camHint').textContent='❓ Kein Barcode erkannt – bitte näher ran, scharf stellen und nochmal versuchen.'}catch(err){$('camHint').textContent='Barcode-Erkennung konnte nicht geladen werden – bitte Barcode eintippen.'}});
-function gotCode(code){if(neuMode==='card'){closeNew();payDone({type:'karte',card:code});return}
+function gotCode(code){if(neuMode==='card'){closeNew();payDone({type:'karte',card:cardDigits(code)});return}
  if(code.includes('#import=')){closeNew();importPayload(code.split('#import=')[1].trim());return}
  if(neuMode==='import'){$('camHint').textContent='Das ist kein Übertragungs-Code – bitte den QR-Code vom anderen Gerät scannen.';return}stopCam();$('camBox').hidden=true;$('nCode').value=code;priceFields();lookup(code)}
 $('nCode').addEventListener('change',()=>{const v=$('nCode').value.trim();if(v){stopCam();$('camBox').hidden=true;priceFields();lookup(v)}});
