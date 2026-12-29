@@ -355,7 +355,7 @@ function fingerSection(){subheading('👆 Fingerabdrucksensor');note('Für „�
  if(!usbOK()&&!hidOK()){const st=document.createElement('div');st.textContent='Dieser Browser kann keinen Sensor ansprechen. Am Ubuntu-PC bitte Google Chrome oder Chromium verwenden.';box.append(st);return}
  const line=(live,text)=>{const st=document.createElement('div');const dot=document.createElement('span');dot.className='fp-dot'+(live?' live':'');st.append(dot,text);box.append(st)};
  const btn2=(t,fn)=>{const b=document.createElement('button');b.type='button';b.className='back';b.textContent=t;b.onclick=fn;box.append(b)};
- const udev=(text,rule)=>{const p=document.createElement('small');p.textContent=text;const c=document.createElement('code');c.textContent="echo '"+rule+"' | sudo tee /etc/udev/rules.d/70-kasse-finger.rules && sudo udevadm control --reload-rules";box.append(p,c)};
+ const udev=(text,rule)=>{const p=document.createElement('small');p.textContent=text;const c=document.createElement('code');c.textContent="echo '"+rule+"' | sudo tee /etc/udev/rules.d/70-kasse-finger.rules && sudo udevadm control --reload-rules && sudo udevadm trigger";box.append(p,c)};
  if(uru)line(uru.ok,uru.ok?'Verbunden: DigitalPersona 4500 – bereit':uru.busy?'DigitalPersona 4500 wird eingeschaltet …':'DigitalPersona 4500: '+(uru.err?.message||'nicht bereit'));
  if(fpDev)line(fpDev.opened,(fpDev.opened?'Verbunden: ':'Kein Zugriff auf: ')+(fpDev.productName||'Gerät')+' ('+hex4(fpDev.vendorId)+':'+hex4(fpDev.productId)+')');
  if(!uru&&!fpDev)line(false,'Noch kein Sensor verbunden');
