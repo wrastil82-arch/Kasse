@@ -418,8 +418,9 @@ function escVoucher(v,code){const d=escDoc();d.center(1).line('- - - - - - - - -
  d.nl().bold(1).size(2,2).line(eur(v.amount)).size(1,1).bold(0).nl().raw(0x1d,0x68,80,0x1d,0x77,2,0x1d,0x48,2,0x1d,0x6b,2,...[...code.slice(0,12)].map(c=>c.charCodeAt(0)),0).nl()
  .line('Einlösbar an der Kasse').line('ausgestellt am '+new Date().toLocaleDateString('de-DE'));if(v.from)d.line('von '+v.from);d.nl().line('- - - - - - - - - - - - - - - -').center(0).nl(4);return d.bytes()}
 async function escPrint(bytes){if(escBusy){toast('🖨️ Drucker ist noch beschäftigt …');return}escBusy=true;toast('🖨️ Wird gedruckt …');
- try{if(!escPort.writable)await escPort.open({baudRate:9600});const w=escPort.writable.getWriter();try{for(let i=0;i<bytes.length;i+=128){await w.write(bytes.slice(i,i+128));await sleep(25)}}finally{w.releaseLock()}toast('✅ Gedruckt')}
- catch(e){toast('⚠️ Bondrucker nicht erreichbar – ist er an? ('+e.message+')')}finally{escBusy=false}}
+ const send=async()=>{if(!escPort.writable)await escPort.open({baudRate:9600});const w=escPort.writable.getWriter();try{for(let i=0;i<bytes.length;i+=128){await w.write(bytes.slice(i,i+128));await sleep(25)}}finally{w.releaseLock()}};
+ try{try{await send()}catch(e){try{await escPort.close()}catch(_){}await sleep(500);await send()}toast('✅ An den Drucker geschickt')}
+ catch(e){dialog('🖨️ Bondrucker nicht erreichbar','Ist der Drucker eingeschaltet und gekoppelt? Blinkt die linke Lampe, ist er nicht verbunden.\n\nFehler: '+e.message,[{label:'OK',cls:'order'}])}finally{escBusy=false}}
 function printerSection(){subheading('🖨️ Bondrucker (58 mm)');note('Ist ein Bondrucker verbunden, druckt die Kasse Bons und Gutscheine direkt – ohne Druckdialog. Sonst öffnet sich wie bisher der normale Druckdialog.');
  const box=document.createElement('div');box.className='fp-box';view.append(box);
  if(!serialOK()){box.textContent='Dieser Browser kann den Bondrucker nicht direkt ansprechen. Am Ubuntu-PC bitte Google Chrome verwenden.';return}
