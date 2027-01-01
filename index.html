@@ -429,8 +429,8 @@ function printerSection(){subheading('🖨️ Bondrucker (58 mm)');note('Ist ein
  b2(escPort?'🔌 Anderen Drucker wählen':'🔌 Bondrucker verbinden',escConnect);
  if(escPort){b2('🧪 Testdruck',()=>{const d=escDoc();d.center(1).bold(1).size(2,2).line('Testdruck').size(1,1).bold(0).line('Meine Kasse').line('Umlaute: ä ö ü Ä Ö Ü ß').line(new Date().toLocaleString('de-DE')).center(0).rule().row('Beispiel-Produkt','1,23 EUR').nl(4);escPrint(d.bytes())});
   b2(escMode()?'⏸ Direktdruck aus':'▶ Direktdruck an',()=>{try{escMode()?localStorage.setItem('laden_bondrucker','aus'):localStorage.removeItem('laden_bondrucker')}catch(e){}draw()})}
- const h=document.createElement('small');h.textContent='Erst den Drucker in Ubuntu unter Einstellungen → Bluetooth koppeln (PIN meist 0000 oder 1234). Taucht er bei „Bondrucker verbinden“ nicht auf: im Terminal „bluetoothctl devices“ eingeben, die Adresse merken und dann:';
- const c=document.createElement('code');c.textContent='sudo rfcomm bind 0 AA:BB:CC:DD:EE:FF && sudo chmod 666 /dev/rfcomm0';box.append(h,c)}
+ const h=document.createElement('small');h.textContent='Erst den Drucker in Ubuntu unter Einstellungen → Bluetooth koppeln (PIN meist 0000 oder 1234). Taucht er bei „Bondrucker verbinden“ nicht auf (z. B. nach einem Neustart): einmalig im Terminal eingeben – die Adresse steht auf dem Selbsttest-Zettel des Druckers (oder „bluetoothctl devices“). Danach bleibt er dauerhaft als „rfcomm0“ verfügbar:';
+ const c=document.createElement('code');c.textContent='wget -qO- https://wrastil82-arch.github.io/Kasse/bondrucker.sh | sudo bash -s AA:BB:CC:DD:EE:FF';box.append(h,c)}
 
 draw();checkHash();
 </script></body></html>
